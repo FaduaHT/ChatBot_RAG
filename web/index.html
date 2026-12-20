@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG Chatbot</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav-mark">RAG <span>chatbot</span></span>
+  <div class="nav-links" role="tablist">
+    <button type="button" data-screen="ask" aria-current="true">Preguntas</button>
+    <button type="button" data-screen="cfg" aria-current="false">Configuración</button>
+  </div>
+  <div class="spacer"></div>
+  <span class="nav-status" id="nav-status"><span class="dot" id="nav-status-dot"></span><span id="nav-status-text">comprobando…</span></span>
+</nav>
+
+<!-- ======================= SCREEN: PREGUNTAS ======================= -->
+<section class="screen" id="screen-ask" data-screen="ask">
+  <div class="screen-wrap">
+    <h1 class="q-title">Pregúntale a tus documentos</h1>
+
+    <div class="read-grid">
+      <div>
+        <div id="chat-log" class="chat-log">
+          <p class="empty-state" id="chat-empty">Escribe una pregunta abajo para empezar. Si todavía no has subido
+            ningún PDF, hazlo en <button type="button" class="link-btn" data-goto="cfg">Configuración</button>.</p>
+        </div>
+
+        <form class="ask-row" id="ask-form">
+          <input type="text" id="ask-input" placeholder="Escribe tu pregunta…" autocomplete="off" />
+          <button type="submit" id="ask-submit">Preguntar</button>
+        </form>
+      </div>
+
+      <aside>
+        <p class="read-margin-title">Notas al margen</p>
+        <div id="sources-panel">
+          <p class="muted-note">Aquí aparecerán las fuentes citadas en la última respuesta.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SCREEN: CONFIGURACIÓN ======================= -->
+<section class="screen" id="screen-cfg" data-screen="cfg" hidden>
+  <div class="screen-wrap">
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Conexión</h2>
+      <p class="cfg-sub">Dónde está corriendo la API</p>
+      <div class="cfg-row">
+        <div class="cfg-field" style="flex:1; min-width:280px;">
+          <div class="lab-row"><label for="cfg-api-url">URL de la API</label></div>
+          <div class="row">
+            <input id="cfg-api-url" value="http://127.0.0.1:8000" />
+            <button type="button" id="cfg-api-test">Probar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Edición</h2>
+      <p class="cfg-sub">Modelo y parámetros de generación</p>
+      <div class="cfg-row">
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label for="cfg-model">Modelo Groq</label>
+            <button type="button" class="info-btn" data-info="modelo" aria-expanded="false" aria-label="Qué es esto">nota</button>
+          </div>
+          <select id="cfg-model"></select>
+          <div class="info-pop" data-pop="modelo" hidden>Qué modelo de Groq redacta la respuesta. Los modelos grandes (120b) razonan mejor en preguntas complejas pero tardan más; los pequeños (20b) responden más rápido y van sobrados para preguntas directas.</div>
+        </div>
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label for="cfg-temp">Temperatura</label>
+            <button type="button" class="info-btn" data-info="temp" aria-expanded="false" aria-label="Qué es esto">nota</button>
+          </div>
+          <input id="cfg-temp" type="number" min="0" max="1" step="0.05" value="0.2" />
+          <div class="info-pop" data-pop="temp" hidden>Cuánto se "inventa" la redacción. Baja (0–0.3): respuestas literales y consistentes, pegadas al texto recuperado — ideal para datos y citas. Alta (0.7–1): redacción más variada, pero se aleja más de la fuente.</div>
+        </div>
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label for="cfg-topk">Top-k</label>
+            <button type="button" class="info-btn" data-info="topk" aria-expanded="false" aria-label="Qué es esto">nota</button>
+          </div>
+          <input id="cfg-topk" type="number" min="1" max="20" step="1" value="5" />
+          <div class="info-pop" data-pop="topk" hidden>Cuántos fragmentos de tus documentos se recuperan antes de responder. Pocos (1–3): más rápido y concreto. Muchos (10+): más contexto, pero más lento y puede mezclar fragmentos poco relevantes.</div>
+        </div>
+      </div>
+      <p class="cfg-note" id="models-note"></p>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Clave de Groq</h2>
+      <p class="cfg-sub">Se actualiza en memoria del servidor — no se guarda en disco, se pierde al reiniciar la API</p>
+      <div class="cfg-field key-field">
+        <label for="cfg-key">GROQ_API_KEY</label>
+        <div class="row">
+          <input id="cfg-key" type="password" placeholder="gsk_…" />
+          <button type="button" id="cfg-key-save">Actualizar</button>
+        </div>
+      </div>
+      <p class="cfg-note" id="key-note"></p>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Documentos</h2>
+      <p class="cfg-sub">Qué PDFs están indexados y cuáles añadir</p>
+      <label class="dropzone" id="dropzone" for="file-input">
+        <strong>Arrastra tus PDF aquí</strong> o haz clic para subirlos
+      </label>
+      <input type="file" id="file-input" accept="application/pdf" multiple hidden />
+      <p class="cfg-note" id="upload-note"></p>
+      <ul class="doc-list" id="doc-list">
+        <li class="muted-note">Cargando documentos…</li>
+      </ul>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Traza de recuperación</h2>
+      <p class="cfg-sub">Fragmentos recuperados para la última pregunta</p>
+      <div id="trace-wrap">
+        <p class="muted-note">Haz una pregunta en la pestaña Preguntas para ver aquí los fragmentos recuperados.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ======================= TERMINAL FLOTANTE ======================= -->
+<button type="button" class="term-fab" id="term-fab" aria-expanded="false" aria-controls="term-drawer" title="Abrir terminal técnico">&gt;_</button>
+
+<div class="term-drawer" id="term-drawer" hidden>
+  <div class="term-chrome">
+    <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+    <span class="term-title">rag_chatbot — zsh</span>
+    <button type="button" class="term-close" id="term-close" aria-label="Cerrar terminal">✕</button>
+  </div>
+  <div class="term-tabs" role="tablist">
+    <button class="term-tab" data-tab="fuentes" aria-selected="true">fuentes.json</button>
+    <button class="term-tab" data-tab="docs">documentos.sh</button>
+    <button class="term-tab" data-tab="env">config.env</button>
+  </div>
+  <div class="term-body">
+    <div class="term-pane" data-pane="fuentes"><pre id="term-fuentes" class="term-json">// sin preguntas todavía</pre></div>
+    <div class="term-pane" data-pane="docs" hidden>
+      <table class="term-table"><thead><tr><th>fuente</th><th>chunks</th></tr></thead><tbody id="term-docs-body"></tbody></table>
+    </div>
+    <div class="term-pane" data-pane="env" hidden>
+      <div class="term-env" id="term-env"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

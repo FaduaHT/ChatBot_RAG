@@ -7,8 +7,8 @@ Componentes:
 - split_by_tokens(): divide por tokens (si hay tiktoken). Fallback a chars.
 
 CLI rápido:
-    python pdf_reader_chunker.py archivo.pdf --out chunks.jsonl --size 1200 --overlap 200
-    python pdf_reader_chunker.py archivo.pdf --tokens --size 400 --overlap 60 --out chunks_tok.jsonl
+    python PdfProcessor.py archivo.pdf --out chunks.jsonl --size 1200 --overlap 200
+    python PdfProcessor.py archivo.pdf --tokens --size 400 --overlap 60 --out chunks_tok.jsonl
 
 Dependencias:
     pip install pymupdf tiktoken
@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 from dataclasses import dataclass
-from typing import Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 # ===============================
 # Procesador PDF (texto nativo)
@@ -28,9 +28,9 @@ from typing import Iterable, List, Optional
 
 @dataclass
 class PdfProcessor:
-    def extract_text(self, path: str) -> str:
-        """Extrae texto de un PDF usando PyMuPDF (fitz).
-        Devuelve el texto concatenado con separadores por página.
+    def extract_pages(self, path: str) -> List[Dict[str, Any]]:
+        """Extrae texto de un PDF usando PyMuPDF (fitz), página por página.
+        Devuelve [{"page": n, "text": str}, ...] (solo páginas con texto).
         """
         try:
             import fitz  # PyMuPDF
@@ -43,13 +43,20 @@ class PdfProcessor:
             raise FileNotFoundError(f"No existe el archivo: {path}")
 
         doc = fitz.open(path)
-        parts: List[str] = []
+        pages: List[Dict[str, Any]] = []
         for i, page in enumerate(doc, start=1):
-            text = page.get_text("text") or ""
-            text = text.strip()
-            parts.append(f"\n\n=== Page {i} ===\n\n{text}")
+            text = (page.get_text("text") or "").strip()
+            if text:
+                pages.append({"page": i, "text": text})
         doc.close()
-        return "".join(parts).strip()
+        return pages
+
+    def extract_text(self, path: str) -> str:
+        """Extrae el texto completo del PDF concatenado con separadores por página."""
+        pages = self.extract_pages(path)
+        return "".join(
+            f"\n\n=== Page {p['page']} ===\n\n{p['text']}" for p in pages
+        ).strip()
 
 
 # -------- Particionado en chunks (caracteres) -------- #
@@ -158,15 +165,49 @@ def split_by_tokens(
     return chunks
 
 
+# -------- Chunking de un PDF completo, con metadatos (source/page) -------- #
+
+
+def chunk_pdf(
+    path: str,
+    chunk_size: int = 1200,
+    overlap: int = 200,
+    by_tokens: bool = False,
+    source_name: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Extrae y parte un PDF en chunks conservando de qué página viene cada uno.
+
+    Devuelve una lista de {"id", "text", "source", "page"} lista para indexar.
+    `id` es único por documento (p.ej. 'informe.pdf::0') para que varios PDFs
+    puedan convivir en la misma colección sin pisarse entre ellos.
+    """
+    proc = PdfProcessor()
+    pages = proc.extract_pages(path)
+    source = source_name or os.path.basename(path)
+
+    chunks: List[Dict[str, Any]] = []
+    cid = 0
+    for p in pages:
+        if by_tokens:
+            pieces = split_by_tokens(p["text"], chunk_tokens=chunk_size, overlap=overlap)
+        else:
+            pieces = split_text_recursive(p["text"], chunk_size=chunk_size, overlap=overlap)
+        for piece in pieces:
+            chunks.append(
+                {"id": f"{source}::{cid}", "text": piece, "source": source, "page": p["page"]}
+            )
+            cid += 1
+    return chunks
+
+
 # -------- Utilidad de guardado -------- #
 
 
-def _save_jsonl(chunks: List[str], out_path: str) -> None:
+def _save_jsonl(chunks: List[Dict[str, Any]], out_path: str) -> None:
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
-        for i, c in enumerate(chunks):
-            rec = {"id": i, "text": c}
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        for c in chunks:
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
 
 
 # -------- CLI -------- #
@@ -190,22 +231,17 @@ def main():
     )
 
     args = parser.parse_args()
-    proc = PdfProcessor()
 
-    text = proc.extract_text(args.pdf)
-
-    if args.tokens:
-        chunks = split_by_tokens(text, chunk_tokens=args.size, overlap=args.overlap)
-    else:
-        chunks = split_text_recursive(text, chunk_size=args.size, overlap=args.overlap)
-
+    chunks = chunk_pdf(
+        args.pdf, chunk_size=args.size, overlap=args.overlap, by_tokens=args.tokens
+    )
     _save_jsonl(chunks, args.out)
 
+    total_chars = sum(len(c["text"]) for c in chunks)
     stats = {
         "pdf": args.pdf,
-        "num_chars": len(text),
         "num_chunks": len(chunks),
-        "avg_chunk_len": int(sum(len(c) for c in chunks) / max(1, len(chunks))),
+        "avg_chunk_len": int(total_chars / max(1, len(chunks))),
         "out": os.path.abspath(args.out),
         "mode": "tokens" if args.tokens else "chars",
     }

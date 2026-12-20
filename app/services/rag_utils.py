@@ -26,12 +26,18 @@ def format_context(
     return "\n\n---\n\n".join(lines)
 
 
-def build_messages(user_question: str, context_str: str):
+def build_messages(
+    user_question: str,
+    context_str: str,
+    history: List[Dict[str, str]] | None = None,
+):
     system = (
         "Eres un asistente RAG. Responde ÚNICAMENTE usando el CONTEXTO proporcionado. "
         "Si la respuesta no está en el contexto, di explícitamente que no encuentras la "
         "información en los documentos. Sé preciso y, si procede, incluye una lista corta. "
-        "No inventes ni alucines."
+        "No inventes ni alucines. Puedes usar el historial de la conversación solo para "
+        "entender a qué se refiere el usuario (p.ej. 'eso', 'lo anterior'), nunca como fuente "
+        "de la respuesta."
     )
     user = (
         f"Pregunta: {user_question}\n\n"
@@ -41,7 +47,11 @@ def build_messages(user_question: str, context_str: str):
         "- Si no hay datos suficientes, dilo claro.\n"
         "- Al final, si procede, incluye referencias como [1], [2]… según el bloque del contexto usado."
     )
-    return [
-        {"role": "system", "content": system},
-        {"role": "user", "content": user},
-    ]
+    messages = [{"role": "system", "content": system}]
+    for turn in history or []:
+        role = turn.get("role")
+        content = turn.get("content")
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": user})
+    return messages
