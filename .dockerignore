@@ -1,0 +1,11 @@
+.venv
+.git
+.github
+__pycache__
+*.pyc
+app/chroma_store
+app/out
+.env
+.claude_scratch
+*.ipynb
+README.md

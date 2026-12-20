@@ -66,11 +66,17 @@ def load_chunks_jsonl(path: str) -> List[Dict[str, Any]]:
             if not line:
                 continue
             rec = json.loads(line)
-            cid = rec.get("id")
             txt = rec.get("text")
             if txt is None:
                 continue
-            out.append({"id": cid, "text": txt})
+            out.append(
+                {
+                    "id": rec.get("id"),
+                    "text": txt,
+                    "source": rec.get("source"),
+                    "page": rec.get("page"),
+                }
+            )
     return out
 
 
@@ -127,10 +133,19 @@ class ChromaIndex:
             str(c["id"]) if c.get("id") is not None else str(i)
             for i, c in enumerate(chunks)
         ]
+        metadatas = [
+            {
+                "source": c.get("source") or "desconocido",
+                "page": c.get("page") or 0,
+            }
+            for c in chunks
+        ]
         embeddings = self.embedder.encode(texts).tolist()
 
         # Upsert (evita duplicados por id)
-        self.collection.upsert(ids=ids, documents=texts, embeddings=embeddings)
+        self.collection.upsert(
+            ids=ids, documents=texts, embeddings=embeddings, metadatas=metadatas
+        )
 
         # Guardar metadatos mínimos
         save_json(
@@ -139,9 +154,33 @@ class ChromaIndex:
                 "collection": self.collection.name,
                 "metric": self.metric,
                 "model": self.model_name,
-                "count": len(ids),
+                "count": self.collection.count(),
             },
         )
+
+    # ---- gestión de documentos ---- #
+    def count(self) -> int:
+        return self.collection.count()
+
+    def list_documents(self) -> List[Dict[str, Any]]:
+        """Agrupa los chunks indexados por documento de origen."""
+        data = self.collection.get(include=["metadatas"])
+        metas = data.get("metadatas") or []
+        counts: Dict[str, int] = {}
+        for m in metas:
+            src = (m or {}).get("source", "desconocido")
+            counts[src] = counts.get(src, 0) + 1
+        return [
+            {"source": src, "chunks": n} for src, n in sorted(counts.items())
+        ]
+
+    def delete_document(self, source: str) -> int:
+        """Borra todos los chunks de un documento por su nombre de origen."""
+        existing = self.collection.get(where={"source": source}, include=[])
+        ids = existing.get("ids") or []
+        if ids:
+            self.collection.delete(ids=ids)
+        return len(ids)
 
     # ---- query ---- #
     def query(self, q: str, topk: int = 5) -> List[Tuple[float, str, str]]:

@@ -1,0 +1,434 @@
+<title>RAG Chatbot Mockups</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  /* The whole page commits to one world: the Reading Room. */
+  :root{
+    --paper:#efe8d8; --paper-deep:#e4dac4; --paper-deeper:#dacfb2;
+    --ink:#2a241c; --muted:#7d7362;
+    --accent:#38447a; --gold:#a9843a;
+    --border:#d6c9a8;
+  }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:'Source Serif 4',Georgia,serif;
+  }
+
+  /* -------------------------------------------------- */
+  /* Top nav                                              */
+  /* -------------------------------------------------- */
+  .nav{
+    display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;
+    padding:1rem 1.5rem; background:var(--paper-deep); border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:40;
+  }
+  .nav-mark{font-family:'Fraunces',Georgia,serif; font-weight:600; font-size:1.05rem;}
+  .nav-mark span{color:var(--muted); font-weight:400; font-style:italic;}
+  .nav-links{display:flex; gap:.3rem; margin-left:.5rem;}
+  .nav-links button{
+    font-family:'IBM Plex Mono',monospace; font-size:.76rem; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted); background:transparent; border:none; border-bottom:2px solid transparent;
+    padding:.4rem .2rem; cursor:pointer;
+  }
+  .nav-links button[aria-current="true"]{color:var(--accent); border-bottom-color:var(--accent);}
+  .nav-links button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .nav .spacer{flex:1;}
+  .nav-status{font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); display:flex; align-items:center; gap:.4rem;}
+  .nav-status .dot{width:6px; height:6px; border-radius:50%; background:var(--gold); display:inline-block;}
+
+  .screen[hidden]{display:none;}
+  .screen{padding:3rem 1.5rem 6rem;}
+  .screen-wrap{max-width:980px; margin:0 auto;}
+
+  h1,h2,h3{text-wrap:balance;}
+
+  /* -------------------------------------------------- */
+  /* Screen: Preguntas (chat)                             */
+  /* -------------------------------------------------- */
+  .q-title{
+    font-family:'Fraunces',Georgia,serif; font-weight:500; font-size:clamp(1.6rem,3vw,2.2rem);
+    margin:0 0 2rem;
+  }
+  .read-grid{display:grid; grid-template-columns:1fr; gap:2.5rem;}
+  @media (min-width:860px){ .read-grid{grid-template-columns:minmax(0,62ch) minmax(220px,1fr);} }
+
+  .read-query{
+    font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:1.25rem;
+    border-left:3px solid var(--accent); padding-left:1rem; margin:0 0 1.5rem; color:var(--ink);
+  }
+  .read-answer{font-size:1.08rem; line-height:1.75; margin:0 0 2rem;}
+  .read-answer sup{color:var(--accent); font-family:'IBM Plex Mono',monospace; font-weight:600;}
+
+  .ask-row{display:flex; gap:.6rem; border-top:1px solid var(--border); padding-top:1.5rem;}
+  .ask-row input{
+    flex:1; font-family:'Source Serif 4',Georgia,serif; font-size:1rem; padding:.7rem .9rem;
+    background:var(--paper-deep); border:1px solid var(--border); border-radius:3px; color:var(--ink);
+  }
+  .ask-row button{
+    font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--paper); background:var(--accent);
+    border:none; border-radius:3px; padding:.7rem 1.2rem; cursor:pointer;
+  }
+
+  .read-margin-title{
+    font-family:'IBM Plex Mono',monospace; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 1rem;
+  }
+  .read-note{border-top:1px solid var(--border); padding:.85rem 0;}
+  .read-note .n{font-family:'IBM Plex Mono',monospace; color:var(--accent); font-weight:600; margin-right:.3rem;}
+  .read-note .src{font-family:'Source Serif 4',Georgia,serif; font-style:italic; font-size:.92rem;}
+  .read-note .meta{display:block; font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); margin-top:.25rem; font-variant-numeric:tabular-nums;}
+
+  /* -------------------------------------------------- */
+  /* Screen: Configuración                                */
+  /* -------------------------------------------------- */
+  .cfg-section{margin-bottom:3rem;}
+  .cfg-h{
+    font-family:'Fraunces',Georgia,serif; font-weight:500; font-size:1.25rem; margin:0 0 .3rem;
+  }
+  .cfg-sub{font-family:'IBM Plex Mono',monospace; font-size:.76rem; color:var(--muted); margin:0 0 1.25rem;}
+
+  .cfg-row{display:flex; gap:1.5rem; flex-wrap:wrap;}
+  .cfg-field{display:flex; flex-direction:column; gap:.35rem; min-width:180px; position:relative;}
+  .cfg-field .lab-row{display:flex; align-items:center; gap:.35rem;}
+  .cfg-field label{font-family:'IBM Plex Mono',monospace; font-size:.7rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted);}
+  .info-btn{
+    width:15px; height:15px; border-radius:50%; flex-shrink:0;
+    border:1px solid var(--muted); color:var(--muted); background:transparent;
+    font-family:'IBM Plex Mono',monospace; font-size:.62rem; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:0;
+  }
+  .info-btn[aria-expanded="true"]{border-color:var(--accent); color:var(--accent);}
+  .info-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .info-pop{
+    position:absolute; top:100%; left:0; margin-top:.5rem; z-index:20;
+    width:min(280px, 70vw); background:var(--paper-deeper); border:1px solid var(--border); border-radius:5px;
+    padding:.7rem .85rem; font-family:'Source Serif 4',Georgia,serif; font-style:italic; font-size:.84rem;
+    line-height:1.5; color:var(--ink); box-shadow:0 14px 34px -18px rgba(0,0,0,.4);
+  }
+  .info-pop[hidden]{display:none;}
+  .cfg-field select, .cfg-field input{
+    font-family:'Source Serif 4',Georgia,serif; font-size:.95rem; padding:.55rem .7rem;
+    background:var(--paper-deep); border:1px solid var(--border); border-radius:3px; color:var(--ink);
+  }
+  .cfg-field.key-field{flex:1; min-width:240px;}
+  .cfg-field .row{display:flex; gap:.5rem;}
+  .cfg-field button, .cfg-apply{
+    font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--paper); background:var(--gold);
+    border:none; border-radius:3px; padding:.55rem 1rem; cursor:pointer; white-space:nowrap;
+  }
+
+  .dropzone{
+    border:1.5px dashed var(--border); border-radius:6px; padding:1.8rem 1rem; text-align:center;
+    color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:.82rem; margin-bottom:1.25rem;
+  }
+  .dropzone strong{color:var(--accent); font-weight:600;}
+
+  .doc-list{list-style:none; margin:0; padding:0;}
+  .doc-list li{
+    display:flex; justify-content:space-between; align-items:center; gap:1rem;
+    padding:.7rem 0; border-bottom:1px dotted var(--border);
+    font-family:'Source Serif 4',Georgia,serif;
+  }
+  .doc-list .count{font-family:'IBM Plex Mono',monospace; color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums; margin-left:auto; margin-right:1rem;}
+  .doc-list .del{font-family:'IBM Plex Mono',monospace; font-size:.74rem; color:var(--accent); background:none; border:none; cursor:pointer; text-decoration:underline;}
+
+  .trace-table{width:100%; border-collapse:collapse; font-size:.88rem;}
+  .trace-table th{
+    text-align:left; font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--muted); padding:.5rem .4rem; border-bottom:1px solid var(--border);
+  }
+  .trace-table td{padding:.6rem .4rem; border-bottom:1px solid var(--border); font-family:'Source Serif 4',Georgia,serif; vertical-align:middle;}
+  .trace-table td.num{font-family:'IBM Plex Mono',monospace; font-variant-numeric:tabular-nums; color:var(--muted);}
+  .trace-score{display:flex; align-items:center; gap:.5rem;}
+  .trace-score .bar{width:60px; height:5px; background:var(--border); border-radius:3px; overflow:hidden;}
+  .trace-score .bar span{display:block; height:100%; background:var(--gold);}
+  .trace-score .val{font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--ink); font-variant-numeric:tabular-nums;}
+
+  /* -------------------------------------------------- */
+  /* Floating terminal (hidden technical drawer)          */
+  /* -------------------------------------------------- */
+  .term-fab{
+    position:fixed; bottom:1.5rem; right:1.5rem; z-index:60;
+    width:52px; height:52px; border-radius:10px; border:1px solid #24303c;
+    background:#121820; color:#6bd98f; font-family:'JetBrains Mono',monospace; font-size:1.1rem; font-weight:600;
+    cursor:pointer; box-shadow:0 12px 30px -12px rgba(0,0,0,.5);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .term-fab:focus-visible{outline:2px solid #6bd98f; outline-offset:2px;}
+
+  .term-drawer{
+    position:fixed; bottom:5.2rem; right:1.5rem; z-index:60;
+    width:min(400px, calc(100vw - 2.5rem)); max-height:min(560px, calc(100vh - 7rem));
+    background:#0b0f14; color:#d7e1ea; border:1px solid #24303c; border-radius:10px;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.7);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .term-drawer[hidden]{display:none;}
+  .term-chrome{
+    display:flex; align-items:center; gap:.5rem; padding:.6rem .8rem;
+    background:#1a222c; border-bottom:1px solid #24303c; flex-shrink:0;
+  }
+  .term-dot{width:9px; height:9px; border-radius:50%;}
+  .term-dot.r{background:#e0615f;} .term-dot.y{background:#e0b65f;} .term-dot.g{background:#6bd98f;}
+  .term-title{flex:1; text-align:center; font-family:'JetBrains Mono',monospace; font-size:.72rem; color:#7892a3;}
+  .term-close{background:none; border:none; color:#7892a3; font-size:.85rem; cursor:pointer; line-height:1;}
+  .term-tabs{display:flex; border-bottom:1px solid #24303c; background:#121820; flex-shrink:0;}
+  .term-tab{
+    font-family:'JetBrains Mono',monospace; font-size:.72rem; color:#7892a3;
+    background:transparent; border:none; border-right:1px solid #24303c;
+    padding:.5rem .8rem; cursor:pointer;
+  }
+  .term-tab[aria-selected="true"]{color:#6bd98f; background:#1a222c;}
+  .term-body{padding:1rem 1.1rem; overflow:auto; font-family:'JetBrains Mono',monospace; font-size:.8rem; line-height:1.65;}
+  .term-pane[hidden]{display:none;}
+  .term-json{white-space:pre-wrap; margin:0;}
+  .term-json .k{color:#6bd98f;} .term-json .s{color:#e0a73e;} .term-json .n{color:#7ab8e0; font-variant-numeric:tabular-nums;}
+  .term-table{width:100%; border-collapse:collapse; font-size:.78rem;}
+  .term-table th{text-align:left; color:#7892a3; font-weight:500; padding:.3rem .5rem; border-bottom:1px solid #24303c;}
+  .term-table td{padding:.4rem .5rem; border-bottom:1px solid #24303c;}
+  .term-env .row{display:flex; justify-content:space-between; gap:1rem; padding:.45rem 0; border-bottom:1px dashed #24303c;}
+  .term-env .k{color:#7892a3;} .term-env .v{color:#6bd98f;}
+
+  :focus-visible{outline:2px solid currentColor; outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important;} }
+</style>
+
+<nav class="nav">
+  <span class="nav-mark">RAG <span>chatbot</span></span>
+  <div class="nav-links" role="tablist">
+    <button type="button" data-screen="ask" aria-current="true">Preguntas</button>
+    <button type="button" data-screen="cfg" aria-current="false">Configuración</button>
+  </div>
+  <div class="spacer"></div>
+  <span class="nav-status"><span class="dot"></span>3 documentos indexados</span>
+</nav>
+
+<!-- ======================= SCREEN: PREGUNTAS ======================= -->
+<section class="screen" id="screen-ask" data-screen="ask">
+  <div class="screen-wrap">
+    <h1 class="q-title">Pregúntale a tus documentos</h1>
+    <div class="read-grid">
+      <div>
+        <p class="read-query">“¿Qué dice el informe sobre el impacto de la IA generativa en el bienestar social?”</p>
+        <p class="read-answer">Según el informe, la IA generativa amplía el acceso a apoyo emocional y educativo, pero plantea riesgos de dependencia y desinformación si no se regula su uso<sup>1</sup><sup>2</sup>. No se menciona impacto directo en bienestar físico.</p>
+        <div class="ask-row">
+          <input placeholder="Escribe tu pregunta…" />
+          <button type="button">Preguntar</button>
+        </div>
+      </div>
+      <aside>
+        <p class="read-margin-title">Notas al margen</p>
+        <div class="read-note">
+          <span class="n">1</span><span class="src">Informe de tendencias 2024 — IA y bienestar social</span>
+          <span class="meta">página 12 · similitud 0.86</span>
+        </div>
+        <div class="read-note">
+          <span class="n">2</span><span class="src">Informe de tendencias 2024 — IA y bienestar social</span>
+          <span class="meta">página 14 · similitud 0.79</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SCREEN: CONFIGURACIÓN ======================= -->
+<section class="screen" id="screen-cfg" data-screen="cfg" hidden>
+  <div class="screen-wrap">
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Edición</h2>
+      <p class="cfg-sub">Modelo y parámetros de generación</p>
+      <div class="cfg-row">
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label>Modelo Groq</label>
+            <button type="button" class="info-btn" data-info="modelo" aria-expanded="false" aria-label="Qué es esto">i</button>
+          </div>
+          <select>
+            <option>openai/gpt-oss-20b</option>
+            <option>openai/gpt-oss-120b</option>
+            <option>qwen/qwen3.8-27b</option>
+            <option>allam-2-7b</option>
+          </select>
+          <div class="info-pop" data-pop="modelo" hidden>Qué modelo de Groq redacta la respuesta. Los modelos grandes (120b) razonan mejor en preguntas complejas pero tardan más; los pequeños (20b) responden más rápido y van sobrados para preguntas directas.</div>
+        </div>
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label>Temperatura</label>
+            <button type="button" class="info-btn" data-info="temp" aria-expanded="false" aria-label="Qué es esto">i</button>
+          </div>
+          <input value="0.2" />
+          <div class="info-pop" data-pop="temp" hidden>Cuánto se "inventa" la redacción. Baja (0–0.3): respuestas literales y consistentes, pegadas al texto recuperado — ideal para datos y citas. Alta (0.7–1): redacción más variada, pero se aleja más de la fuente y puede sonar menos precisa.</div>
+        </div>
+        <div class="cfg-field">
+          <div class="lab-row">
+            <label>Top-k</label>
+            <button type="button" class="info-btn" data-info="topk" aria-expanded="false" aria-label="Qué es esto">i</button>
+          </div>
+          <input value="5" />
+          <div class="info-pop" data-pop="topk" hidden>Cuántos fragmentos de tus documentos se recuperan antes de responder. Pocos (1–3): más rápido y concreto, pero puede faltar contexto. Muchos (10+): más contexto, pero más lento y puede mezclar fragmentos poco relevantes en la respuesta.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Clave de Groq</h2>
+      <p class="cfg-sub">Se actualiza en memoria del servidor — no se guarda en disco</p>
+      <div class="cfg-field key-field">
+        <label>GROQ_API_KEY</label>
+        <div class="row">
+          <input type="password" placeholder="gsk_…" />
+          <button type="button">Actualizar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Documentos</h2>
+      <p class="cfg-sub">Qué PDFs están indexados y cuáles añadir</p>
+      <div class="dropzone"><strong>Arrastra tus PDF aquí</strong> o haz clic para subirlos</div>
+      <ul class="doc-list">
+        <li><span>Ejemplo</span><span class="count">6 fragmentos</span><button class="del" type="button">Eliminar</button></li>
+        <li><span>Reporte de tecnología — IA Generativa</span><span class="count">18 fragmentos</span><button class="del" type="button">Eliminar</button></li>
+        <li><span>Informe de tendencias 2024 — IA y bienestar social</span><span class="count">24 fragmentos</span><button class="del" type="button">Eliminar</button></li>
+      </ul>
+    </div>
+
+    <div class="cfg-section">
+      <h2 class="cfg-h">Traza de recuperación</h2>
+      <p class="cfg-sub">Últimos fragmentos recuperados para la pregunta activa</p>
+      <table class="trace-table">
+        <thead><tr><th>#</th><th>fuente</th><th>pág.</th><th>score</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="num">1</td>
+            <td>Informe de tendencias 2024 — IA y bienestar social</td>
+            <td class="num">12</td>
+            <td><div class="trace-score"><div class="bar"><span style="width:86%"></span></div><span class="val">0.86</span></div></td>
+          </tr>
+          <tr>
+            <td class="num">2</td>
+            <td>Informe de tendencias 2024 — IA y bienestar social</td>
+            <td class="num">14</td>
+            <td><div class="trace-score"><div class="bar"><span style="width:79%"></span></div><span class="val">0.79</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+<!-- ======================= TERMINAL FLOTANTE (easter egg técnico) ======================= -->
+<button type="button" class="term-fab" id="term-fab" aria-expanded="false" aria-controls="term-drawer" title="Abrir terminal técnico">&gt;_</button>
+
+<div class="term-drawer" id="term-drawer" hidden>
+  <div class="term-chrome">
+    <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+    <span class="term-title">rag_chatbot — zsh</span>
+    <button type="button" class="term-close" id="term-close" aria-label="Cerrar terminal">✕</button>
+  </div>
+  <div class="term-tabs" role="tablist">
+    <button class="term-tab" data-tab="fuentes" aria-selected="true">fuentes.json</button>
+    <button class="term-tab" data-tab="docs">documentos.sh</button>
+    <button class="term-tab" data-tab="env">config.env</button>
+  </div>
+  <div class="term-body">
+    <div class="term-pane" data-pane="fuentes">
+      <pre class="term-json">[
+  {
+    <span class="k">"idx"</span>: <span class="n">1</span>,
+    <span class="k">"source"</span>: <span class="s">"informe_tendencias_2024_ia_bienestar_social.pdf"</span>,
+    <span class="k">"page"</span>: <span class="n">12</span>,
+    <span class="k">"score"</span>: <span class="n">0.86</span>
+  },
+  {
+    <span class="k">"idx"</span>: <span class="n">2</span>,
+    <span class="k">"source"</span>: <span class="s">"informe_tendencias_2024_ia_bienestar_social.pdf"</span>,
+    <span class="k">"page"</span>: <span class="n">14</span>,
+    <span class="k">"score"</span>: <span class="n">0.79</span>
+  }
+]</pre>
+    </div>
+    <div class="term-pane" data-pane="docs" hidden>
+      <table class="term-table">
+        <thead><tr><th>fuente</th><th>chunks</th></tr></thead>
+        <tbody>
+          <tr><td>ejemplo.pdf</td><td>6</td></tr>
+          <tr><td>Reporte-de-tecnologia-IA-Generativa.pdf</td><td>18</td></tr>
+          <tr><td>informe_tendencias_2024_ia_bienestar_social.pdf</td><td>24</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="term-pane" data-pane="env" hidden>
+      <div class="term-env">
+        <div class="row"><span class="k">GROQ_MODEL</span><span class="v">openai/gpt-oss-20b</span></div>
+        <div class="row"><span class="k">TEMPERATURE</span><span class="v">0.2</span></div>
+        <div class="row"><span class="k">TOP_K</span><span class="v">5</span></div>
+        <div class="row"><span class="k">COLLECTION</span><span class="v">rag_chunks</span></div>
+        <div class="row"><span class="k">CHROMA_DIR</span><span class="v">./chroma_store</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Screen nav
+  var navButtons = document.querySelectorAll('.nav-links [data-screen]');
+  var screens = document.querySelectorAll('.screen');
+  navButtons.forEach(function(b){
+    b.addEventListener('click', function(){
+      screens.forEach(function(s){ s.hidden = s.dataset.screen !== b.dataset.screen; });
+      navButtons.forEach(function(nb){ nb.setAttribute('aria-current', String(nb === b)); });
+    });
+  });
+
+  // Info popovers (Edición)
+  var infoButtons = document.querySelectorAll('.info-btn');
+  function closeAllInfo(except){
+    infoButtons.forEach(function(b){
+      if (b === except) return;
+      b.setAttribute('aria-expanded', 'false');
+      var pop = document.querySelector('.info-pop[data-pop="' + b.dataset.info + '"]');
+      if (pop) pop.hidden = true;
+    });
+  }
+  infoButtons.forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pop = document.querySelector('.info-pop[data-pop="' + btn.dataset.info + '"]');
+      var opening = pop.hidden;
+      closeAllInfo(btn);
+      pop.hidden = !opening;
+      btn.setAttribute('aria-expanded', String(opening));
+    });
+  });
+  document.addEventListener('click', function(){ closeAllInfo(null); });
+
+  // Floating terminal drawer
+  var fab = document.getElementById('term-fab');
+  var drawer = document.getElementById('term-drawer');
+  var closeBtn = document.getElementById('term-close');
+
+  function setOpen(open){
+    drawer.hidden = !open;
+    fab.setAttribute('aria-expanded', String(open));
+  }
+  fab.addEventListener('click', function(){ setOpen(drawer.hidden); });
+  closeBtn.addEventListener('click', function(){ setOpen(false); });
+
+  // Terminal tabs
+  var tabs = document.querySelectorAll('.term-tab');
+  var panes = document.querySelectorAll('.term-pane');
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){ t.setAttribute('aria-selected', String(t === tab)); });
+      panes.forEach(function(p){ p.hidden = p.dataset.pane !== tab.dataset.tab; });
+    });
+  });
+})();
+</script>
